@@ -4,10 +4,10 @@
 
 *Scriptorium：中世纪修道院里抄写书籍的缮写室。*
 
-`translate-book-zh` 是一个智能体技能（agent skill）——一个文件夹，里面是 `SKILL.md` 和它调用的脚本——可用于 [Claude Code](https://claude.com/claude-code)、[Codex](https://developers.openai.com/codex) 以及其他编程智能体。它把整本英文书——几百页的 PDF，扫描版或带文字层的都可以——译成读来像正式出版译本的高质量简体中文版，API 费用约 **1 美元**。
+`translate-book-zh` 是一个智能体技能（agent skill）——一个文件夹，里面是 `SKILL.md` 和它调用的脚本——可用于 [Claude Code](https://claude.com/claude-code)、[Codex](https://developers.openai.com/codex) 以及其他编程智能体。它把整本英文书——几百页的 PDF，扫描版或带文字层的都可以——译成读来像正式出版译本的高质量简体中文版，在非高峰时段 API 费用约 **每 10 万词 0.2 美元**。
 
 - **质量。** 每本书都有自己的风格说明——体裁、语域、参照的译本、译名传统——附一段用本书真实段落做的示范，随每次请求发出。提示词专门针对翻译腔。
-- **便宜。** 用 DeepSeek 最便宜的模型，一本 20 万词的书约 1 美元。先译一章给你读，全书开译前先估算费用，已完成的部分不会重复付费。
+- **便宜。** 在非高峰时段用 DeepSeek 最便宜的模型，每 10 万词约 0.2 美元（一本 20 万词的书约 0.4 美元）。先译一章给你读，全书开译前先估算费用，已完成的部分不会重复付费。
 - **前后一致。** 开译之前，所有反复出现的人名和术语先在术语表里定下来，第 150 章和第 1 章用的是同一个译名。续卷直接继承。
 - **不漏句、不漏注。** 每一段都检查是否缺段落、缺注码、中文比英文短得不正常，不合格就重译，先整段、再逐段；仍有问题的列出来给你看。
 - **审校。** 可选的第二遍把每段初稿连同英文交给一个编辑提示词，修正漏译、误译和术语不一致，改动尽量少。
@@ -164,7 +164,7 @@ mkdir -p ~/.workbuddy/skills && ln -s "$PWD/scriptorium/translate-book-zh" ~/.wo
 key 写在项目文件夹里的 `.env` 文件中。建项目时，智能体会从 [`assets/env.example`](translate-book-zh/assets/env.example) 复制出这个文件。用文本编辑器打开它，填上 `API_KEY`：
 
 ```bash
-# DeepSeek（默认；一本书约 1 美元）。key 在 platform.deepseek.com → API keys 申请
+# DeepSeek（默认；非高峰时段每 10 万词约 0.2 美元）。key 在 platform.deepseek.com → API keys 申请
 PROVIDER=openai
 API_KEY=sk-...
 BASE_URL=https://api.deepseek.com
@@ -186,12 +186,12 @@ key 请自己写进文件，不要贴到对话里。这个技能要求智能体�
 
 | 模型 | API 费用 | 说明 |
 |---|---|---|
-| DeepSeek `deepseek-flash` | 约 1 美元 | 模板默认；北京时间 00:30–08:30 半价 |
+| DeepSeek `deepseek-flash` | 非高峰时段约 0.4 美元（每 10 万词约 0.2 美元） | 模板默认；北京时间 00:30–08:30 为非高峰半价时段 |
 | DeepSeek `deepseek-v4-pro` | 约 3 美元 | |
 | Claude Opus | 15 美元以上 | 开高强度思考会更多 |
 | 以上任一加 `--review` | 约 ×2 | |
 
-价格按撰写时的官方单价计算；`translate.py --dry-run` 会在发送任何请求之前给出这本书的估算，运行时也会实时显示已花费用。默认三章并行，整本书约一到三小时。OCR 在本地免费运行，每页几秒。
+DeepSeek 一项是实测的每词费用，其余按撰写时的官方单价计算；`translate.py --dry-run` 会在发送任何请求之前给出这本书的估算，运行时也会实时显示已花费用。默认三章并行，整本书约一到三小时。OCR 在本地免费运行，每页几秒。
 
 ## 局限
 

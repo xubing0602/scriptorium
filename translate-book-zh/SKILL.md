@@ -1,6 +1,6 @@
 ---
 name: translate-book-zh
-description: Translate a whole English book (PDF, scanned or with a text layer, hundreds of pages) into a publishable Simplified Chinese edition with an LLM pipeline — OCR for scans, structure extraction, a per-book style prompt, a glossary that keeps names consistent across chapters and volumes, automatic retries for dropped or truncated paragraphs, an optional review pass, linked footnotes, and HTML/PDF/DOCX/Markdown output, at about $1 per book on DeepSeek. Use this whenever the user wants to translate a book, a long PDF, a novel, a scholarly monograph, a scripture or classic, or a multi-volume work from English into Chinese (英译中, 翻译整本书, 把这本书翻成中文), or wants to add a new book or volume to an existing book translation project, continue or fix one, rebuild its output, or check its quality — even if they only say "translate this PDF" and it is book-length. Not for short passages, single articles or translating into other languages.
+description: Translate a whole English book (PDF, scanned or with a text layer, hundreds of pages) into a publishable Simplified Chinese edition with an LLM pipeline — OCR for scans, structure extraction, a per-book style prompt, a glossary that keeps names consistent across chapters and volumes, automatic retries for dropped or truncated paragraphs, an optional review pass, linked footnotes, and HTML/PDF/DOCX/Markdown output, at about $0.2 per 100,000 words on DeepSeek during off-peak hours. Use this whenever the user wants to translate a book, a long PDF, a novel, a scholarly monograph, a scripture or classic, or a multi-volume work from English into Chinese (英译中, 翻译整本书, 把这本书翻成中文), or wants to add a new book or volume to an existing book translation project, continue or fix one, rebuild its output, or check its quality — even if they only say "translate this PDF" and it is book-length. Not for short passages, single articles or translating into other languages.
 ---
 
 # Book translation (English PDF → Chinese edition)
@@ -47,7 +47,7 @@ brew install pandoc                                     # DOCX output (optional;
 
 Scanned PDFs need macOS: OCR uses Apple Vision through `ocrmac`, which is local and free. On Linux or Windows, PDFs with a text layer work fully; for a scan, tell the user OCR needs a Mac. Missing PDF or DOCX tools only skip those formats — HTML and Markdown are always built.
 
-**API keys:** never ask for, type, or echo a key. Tell the user to open `.env` and paste their key themselves. Default provider is DeepSeek (`MODEL=deepseek-flash`, cheapest, ~$1 for a 200k-word book; half price 16:30–00:30 UTC); Claude is supported (`PROVIDER=anthropic`) at much higher cost and somewhat higher quality.
+**API keys:** never ask for, type, or echo a key. Tell the user to open `.env` and paste their key themselves. Default provider is DeepSeek (`MODEL=deepseek-flash`, cheapest, ~$0.2 per 100k words off-peak; half price 16:30–00:30 UTC); Claude is supported (`PROVIDER=anthropic`) at much higher cost and somewhat higher quality.
 
 ### 1. Inspect the PDF
 

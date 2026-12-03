@@ -4,10 +4,10 @@
 
 *A scriptorium was the room where a monastery's scribes copied books.*
 
-`translate-book-zh` is an agent skill — a folder with a `SKILL.md` and the scripts it drives — for [Claude Code](https://claude.com/claude-code), [Codex](https://developers.openai.com/codex) and other coding agents. It turns a whole English book — a PDF of several hundred pages, scanned or with a text layer — into a Simplified Chinese edition that reads like a high-quality published translation, for about **US $1** in API fees.
+`translate-book-zh` is an agent skill — a folder with a `SKILL.md` and the scripts it drives — for [Claude Code](https://claude.com/claude-code), [Codex](https://developers.openai.com/codex) and other coding agents. It turns a whole English book — a PDF of several hundred pages, scanned or with a text layer — into a Simplified Chinese edition that reads like a high-quality published translation, for about **$0.2 per 100,000 words** in API fees during off-peak hours.
 
 - **Quality.** Each book gets its own style guide — genre, register, a reference translation to aim for, naming tradition — with a worked example from its own pages, sent with every request. The prompts are written against translationese.
-- **Low cost.** About $1 for a 200,000-word book on DeepSeek's cheapest model. One chapter is translated and read first, the cost is estimated before the full run, and finished work is never paid for twice.
+- **Low cost.** About $0.2 per 100,000 words on DeepSeek's cheapest model during off-peak hours (about $0.4 for a 200,000-word book). One chapter is translated and read first, the cost is estimated before the full run, and finished work is never paid for twice.
 - **Consistency.** Every recurring name and term is fixed in a glossary before translation starts, so chapter 150 uses the same Chinese as chapter 1. A later volume inherits it.
 - **Nothing dropped.** Every chunk is checked for missing paragraphs, missing note markers and Chinese that is too short for its English, and retried — first whole, then paragraph by paragraph. Anything still wrong is listed for you.
 - **Review.** An optional second pass sends each draft with its English to an editor prompt that fixes omissions, mistranslations and glossary slips, changing as little as possible.
@@ -164,7 +164,7 @@ The translation itself is done by the scripts, which call the LLM API directly w
 The key goes in the `.env` file in the project folder, which the agent copies from [`assets/env.example`](translate-book-zh/assets/env.example) when it sets the project up. Open it in a text editor and fill in `API_KEY`:
 
 ```bash
-# DeepSeek (the default; about $1 a book). Key from platform.deepseek.com → API keys
+# DeepSeek (the default; about $0.2 per 100,000 words off-peak). Key from platform.deepseek.com → API keys
 PROVIDER=openai
 API_KEY=sk-...
 BASE_URL=https://api.deepseek.com
@@ -186,12 +186,12 @@ Estimates for a 200,000-word book (about 600 pages), translation of body text an
 
 | Model | API cost | Notes |
 |---|---|---|
-| DeepSeek `deepseek-flash` | about $1 | the template's setting; half price 16:30–00:30 UTC |
+| DeepSeek `deepseek-flash` | about $0.4 off-peak (about $0.2 per 100,000 words) | the template's setting; off-peak 16:30–00:30 UTC is half price |
 | DeepSeek `deepseek-v4-pro` | about $3 | |
 | Claude Opus | $15 or more | more with thinking at high effort |
 | any of the above with `--review` | about ×2 | |
 
-Prices are per-token list prices at the time of writing; `translate.py --dry-run` prints an estimate for your book before anything is sent, and the running cost is printed as it goes. A full run takes about one to three hours with the default three chapters in parallel. OCR is free and local, at a few seconds per page.
+The DeepSeek figure is a measured per-word cost; the others are per-token list prices at the time of writing. `translate.py --dry-run` prints an estimate for your book before anything is sent, and the running cost is printed as it goes. A full run takes about one to three hours with the default three chapters in parallel. OCR is free and local, at a few seconds per page.
 
 ## Limitations
 
