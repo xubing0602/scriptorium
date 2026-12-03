@@ -175,26 +175,34 @@ def make_pdf(html_path, pdf_path):
 
 
 def reference_docx():
-    """pandoc's default reference.docx with Chinese serif set on the body and
-    heading styles, so Word does not fall back to a random CJK font."""
+    """pandoc reference.docx shared by all books: Songti SC throughout,
+    2 cm margins on all four sides, 25 pt fixed line spacing, 16 pt (三号)
+    body text, a 2-character first-line indent on running text, and a centred
+    PAGE field in the footer. Rebuilt on every call so an edit to these
+    settings takes effect without deleting the template."""
     ref = WORK / "reference.docx"   # style template, shared by all books
-    if ref.exists():
-        return ref
     subprocess.run(["pandoc", "-o", str(ref), "--print-default-data-file", "reference.docx"], check=True)
     try:
         from docx import Document
+        from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
+        from docx.oxml import OxmlElement
         from docx.oxml.ns import qn
-        from docx.shared import Pt
+        from docx.shared import Cm, Pt
     except ImportError:
         return ref
+    FONT = "Songti SC"
     d = Document(str(ref))
-    for name, size in (("Normal", 11.5), ("First Paragraph", 11.5), ("Body Text", 11.5),
-                       ("Heading 1", 18), ("Heading 2", 14), ("Footnote Text", 9.5), ("Title", 24)):
+
+    # Body is 三号 (16 pt). Headings step up so the hierarchy still reads;
+    # footnotes stay small, otherwise they would overpower the body text.
+    for name, size in (("Normal", 16), ("First Paragraph", 16), ("Body Text", 16),
+                       ("Heading 1", 22), ("Heading 2", 18),
+                       ("Footnote Text", 10.5), ("Title", 26)):
         try:
             st = d.styles[name]
         except KeyError:
             continue
-        st.font.name = "Songti SC"
+        st.font.name = FONT
         st.font.size = Pt(size)
         rpr = st.element.get_or_add_rPr()
         rfonts = rpr.find(qn("w:rFonts"))
@@ -202,14 +210,68 @@ def reference_docx():
             rfonts = rpr.makeelement(qn("w:rFonts"), {})
             rpr.append(rfonts)
         for k in ("w:ascii", "w:hAnsi", "w:eastAsia", "w:cs"):
-            rfonts.set(qn(k), "Songti SC")
+            rfonts.set(qn(k), FONT)
+
+    # Only running text is indented. Pandoc uses "First Paragraph" for the
+    # first paragraph after a heading and "Body Text" for the rest. Normal
+    # stays flush left so headings, title, footnotes, TOC and list styles that
+    # inherit from it do not acquire a spurious indent.
+    def first_line_indent(name, chars):
+        try:
+            st = d.styles[name]
+        except KeyError:
+            return
+        pf = st.paragraph_format
+        pf.first_line_indent = Pt(16 * chars)
+        ind = st.element.get_or_add_pPr().get_or_add_ind()
+        for attr in ("hanging", "hangingChars", "firstLineChars"):
+            ind.attrib.pop(qn("w:" + attr), None)
+        if chars:
+            # Word's native "2 字符" unit; the twip value above is a fallback
+            # for readers that ignore firstLineChars.
+            ind.set(qn("w:firstLineChars"), str(int(chars * 100)))
+
+    for name in ("Normal", "Footnote Text", "Compact"):
+        first_line_indent(name, 0)
+    for name in ("Body Text", "First Paragraph"):
+        first_line_indent(name, 2)
+
     for name in ("Normal", "First Paragraph", "Body Text"):
         try:
             pf = d.styles[name].paragraph_format
-            pf.line_spacing = 1.5
-            pf.space_after = Pt(6)
         except KeyError:
-            pass
+            continue
+        pf.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+        pf.line_spacing = Pt(25)
+        pf.space_after = Pt(0)
+
+    for sec in d.sections:
+        sec.top_margin = sec.bottom_margin = Cm(2)
+        sec.left_margin = sec.right_margin = Cm(2)
+        sec.footer_distance = Cm(1.25)
+        footer = sec.footer
+        p = footer.paragraphs[0] if footer.paragraphs else footer.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.text = ""
+        run = p.add_run()
+        run.font.name = FONT
+        run.font.size = Pt(10.5)
+        rpr = run._r.get_or_add_rPr()
+        rfonts = rpr.find(qn("w:rFonts"))
+        if rfonts is None:
+            rfonts = rpr.makeelement(qn("w:rFonts"), {})
+            rpr.append(rfonts)
+        for k in ("w:ascii", "w:hAnsi", "w:eastAsia", "w:cs"):
+            rfonts.set(qn(k), FONT)
+        for kind in ("begin", "instr", "end"):
+            if kind == "instr":
+                el = OxmlElement("w:instrText")
+                el.set(qn("xml:space"), "preserve")
+                el.text = " PAGE "
+            else:
+                el = OxmlElement("w:fldChar")
+                el.set(qn("w:fldCharType"), kind)
+            run._r.append(el)
     d.save(str(ref))
     return ref
 
@@ -242,12 +304,14 @@ def main():
     off = 0
     for seq, notes in book["notes"].items():
         OFFSET[seq] = off
-        off += max(int(k) for k in notes)
+        off += max((int(k) for k in notes), default=0)
     tr, tr_notes = load_translations(not a.draft)
     for seq, d in tr_notes.items():
         HAVE_NOTE.update(gnum(seq, k) for k in d)
-    OUT.mkdir(exist_ok=True)
+    if not OUT.exists():
+        OUT.mkdir(exist_ok=True)
     missing = []
+    en_titles = []   # chapters with no Chinese heading (fell back to English)
 
     md = [f"---\ntitle: \"{title}\"\nlang: zh-Hans\n---\n"]
     chapters = []  # (section zh, chapter title, html)
@@ -270,6 +334,8 @@ def main():
                 md.append(f"\n# {md_inline(sec_md, seq)}\n")
             sec_open = True
             ch_title = t["title"] or ch["title"]
+            if not t["title"]:
+                en_titles.append(f"{idx}: {ch['title'][:60]}")
             md.append(f"\n## {md_inline(ch_title, seq)}\n")
             hz = [f"<h2>{html_inline(ch_title, seq)}</h2>"]
             for i in range(len(ch["paragraphs"])):
@@ -308,6 +374,9 @@ def main():
         make_docx(md_path, bk.out("docx"), title)
     if missing:
         print(f"{len(missing)} paragraphs in partly translated chapters were omitted, e.g. {missing[:5]}")
+    if en_titles:
+        print(f"WARNING: {len(en_titles)} chapters have no Chinese heading and were printed in English, "
+              f"e.g. {en_titles[:5]}")
 
 
 if __name__ == "__main__":

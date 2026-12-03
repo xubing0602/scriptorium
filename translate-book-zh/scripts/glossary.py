@@ -32,7 +32,7 @@ import regex  # \p{Lu}: names in OCR'd text carry diacritics (Dvořák, Łódź)
 from collections import defaultdict
 
 from common import (Progress, Usage, add_book_arg, call, client, load_glossary,
-                    pick_book, prompt)
+                    pick_book, prompt, title_lock)
 
 ITALIC_RE = re.compile(r"\*([^*]+)\*")
 # a lower-case word carrying a diacritic: a transliterated foreign term that a scanned
@@ -155,7 +155,7 @@ def main():
     print(f"{len(todo)} new terms in {len(batches)} batches")
 
     cli = client()
-    system = prompt("glossary", bk).replace("{BOOK}", bk.style())
+    system = prompt("glossary", bk).replace("{BOOK}", bk.style()) + title_lock(bk)
     usage = Usage(__import__("common").MODEL)
     prog = Progress(len(batches), "batches")
     decided = dict(own)       # only this book's own entries are written out

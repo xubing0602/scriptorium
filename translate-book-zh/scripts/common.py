@@ -194,6 +194,29 @@ def prompt(name, book=None):
     return (local if local.exists() else PROMPTS / f"{name}.md").read_text()
 
 
+def title_lock(book):
+    """Bind the decided Chinese title (config.json "title_zh") into the prompts.
+
+    A book's Chinese name is decided once, but out_name only names the output
+    file (and may carry a volume/edition suffix), so the translator never sees
+    the decision and retranslates the book's own name in every chapter. Set
+    "title_zh" to the plain title in config.json; this text is appended to the
+    system prompt shared by the glossary, translation, review and title passes,
+    so all of them use the same rendering. No "title_zh" means no rule is added.
+    """
+    zh = book.cfg.get("title_zh")
+    if not zh:
+        return ""
+    return (
+        "\n\n# This book's Chinese title (fixed)\n"
+        f"The Chinese title of this book is 《{zh}》 — it has already been decided. "
+        "Whenever the source refers to this book itself — by its title or any variant "
+        "of that name, in the body, notes, headings, or the title entry — use "
+        f"《{zh}》 exactly. Do not transliterate, retranslate, or invent any other "
+        "Chinese title for it. Other works named in the source keep their own titles.\n"
+    )
+
+
 def load_glossary(book):
     """The book's terminology, with inherited entries underneath its own.
 

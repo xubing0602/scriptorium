@@ -54,7 +54,7 @@ from pathlib import Path
 from common import (CHUNK_WORDS, CONCURRENCY, GLOSSARY_MODE, MODEL, Progress,
                     Usage, add_book_arg, call, client, format_paras,
                     english_left, glossary_block, load_glossary, parse_paras, pick_book,
-                    prompt, relevant_glossary)
+                    prompt, relevant_glossary, title_lock, T_RE)
 
 GLOSSARY = {}   # set in main()
 TR_DIR = None   # work/<slug>/translated, set in main()
@@ -184,6 +184,18 @@ def translate_chunk(cli, system, ch, ci, idxs, done, usage, review_system=None):
                 "follows in English.</instructions>\n" + format_paras([para]))
 
     zh_title, zh, problems_all = robust_translate(cli, system, user, paras, usage, single_user)
+    if title and not zh_title:
+        # A chunk now and then comes back without the <title> line. parse_paras
+        # does not flag a missing heading, so it used to pass silently and
+        # build.py printed the English title instead. Ask for the heading alone
+        # before the chunk is written.
+        heading_user = (glossary_for(title) + f"<section>{ch['sec']}</section>\n"
+                        "<instructions>Translate only this chapter heading into Chinese. "
+                        "Reply with exactly one line <title>译文</title> and no other text."
+                        "</instructions>\n" + f"<source>{title}</source>")
+        m = T_RE.search(call(cli, system, heading_user, usage))
+        if m and m.group(1).strip():
+            zh_title = m.group(1).strip()
     rec = {"chapter": ch["key"], "chunk": ci, "para_idx": idxs, "title": ch["title"],
            "zh_title": zh_title, "en": paras, "zh": zh, "problems": problems_all}
     if review_system:
@@ -442,7 +454,8 @@ def main():
         print(f"warning: {bk.glossary_path} missing or empty - run glossary.py first",
               file=sys.stderr)
     full = "\n\n# Glossary\n\n" + glossary_block(glossary) if GLOSSARY_MODE == "full" else ""
-    system = prompt("system", bk).replace("{BOOK}", bk.style()) + full
+    locked = title_lock(bk)
+    system = prompt("system", bk).replace("{BOOK}", bk.style()) + full + locked
     review_system = prompt("review", bk).replace("{STYLE}", system) + full if a.review else None
     sys_tokens = len(system) // 4
     print(f"{bk}: {len(todo)} chapters, {n_chunks} chunks, {n_words:,} words; model {MODEL}, "
